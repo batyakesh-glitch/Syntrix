@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Syntrix</title>
+  
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Syntrix">
+  <link rel="manifest" href="manifest.json">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#8b5cf6',
+            secondary: '#ec4899',
+            accent: '#0ea5e9',
+            dark: '#0f172a',
+            panel: '#1e293b',
+            muted: '#64748b'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-dark text-white text-sm antialiased overflow-hidden h-screen w-screen selection:bg-primary selection:text-white">
+
+  <!-- СКРЫТЫЕ ИНПУТЫ ДЛЯ ЗАГРУЗКИ ФАЙЛОВ -->
+  <input type="file" id="upload-avatar" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+  <input type="file" id="upload-post-media" accept="image/*,video/*" class="hidden" onchange="handlePostMediaUpload(event)">
+  <input type="file" id="upload-short" accept="image/*,video/*" class="hidden" onchange="handleShortUpload(event)">
+  <input type="file" id="upload-chat-media" accept="image/*,video/*" class="hidden" onchange="handleChatMediaUpload(event)">
+  <input type="file" id="upload-chat-avatar" accept="image/*" class="hidden" onchange="handleChatAvatarUpload(event)">
+  <input type="file" id="upload-verif-video" accept="video/*" class="hidden" onchange="handleVerifVideoUpload(event)">
+
+  <!-- ================= AUTHENTICATION SCREEN ================= -->
+  <div id="auth-screen" class="absolute inset-0 bg-dark z-[100] flex flex-col justify-center items-center p-6 fade-in hidden">
+    <div class="w-24 h-24 rounded-3xl bg-gradient-to-tr from-primary to-accent text-pure-white flex items-center justify-center mb-8 shadow-2xl shadow-primary/30" onclick="secretAdminTrigger()">
+      <i class="fa-brands fa-space-awesome text-4xl text-white"></i>
+    </div>
+    <h1 class="text-3xl font-bold mb-2 tracking-tight">Syntrix</h1>
+    <p class="text-muted text-center mb-8">Мессенджер нового поколения.</p>
+    
+    <!-- Вход -->
+    <div id="auth-view-login" class="w-full max-w-sm space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-muted mb-1 uppercase tracking-wide">Email или Телефон</label>
+        <input type="text" id="auth-login" class="w-full bg-panel border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:border-primary transition-colors" placeholder="example@mail.com" required>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-muted mb-1 uppercase tracking-wide">Пароль</label>
+        <input type="password" id="auth-password" class="w-full bg-panel border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:border-primary transition-colors" placeholder="••••••••" required onkeypress="if(event.key === 'Enter') loginUser()">
+      </div>
+      <button onclick="loginUser()" class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl transition-all active:scale-95 shadow-lg shadow-primary/20">Войти</button>
+      
+      <div class="flex justify-between items-center text-xs mt-4 px-1">
+        <a href="#" class="text-muted hover:text-primary transition-colors" onclick="startRecovery()">Забыли пароль?</a>
+      </div>
+      
+      <div class="text-center mt-4 pt-4 border-t border-slate-800">
+        <button type="button" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-all active:scale-95 border border-slate-700" onclick="showRegisterForm()">
+          Нет аккаунта? Создать
+        </button>
+      </div>
+    </div>
+
+    <!-- Регистрация -->
+    <div id="auth-view-register" class="w-full max-w-sm space-y-4 hidden overflow-y-auto max-h-[70vh] custom-scrollbar p-1">
+      <div>
+        <label class="block text-xs font-semibold text-muted mb-1 uppercase tracking-wide">Email или Телефон</label>
+        <input type="text" id="reg-contact" class="w-full bg-panel border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:border-primary" placeholder="example@mail.com" required>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-muted mb-1 uppercase tracking-wide">Имя (Любое)</label>
+        <input type="text" id="reg-name" class="w-full bg-panel border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:border-primary" placeholder="Ваше имя" required>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-muted mb-1 uppercase tracking-wide">Уникальный Username</label>
+        <div class="relative">
+          <span class="absolute left-3 top-3 text-muted">@</span>
+          <input type="text" id="reg-username" class="w-full bg-panel border border-slate-700 rounded-xl pl-8 pr-4 py-3 focus:outline-none focus:border-primary" placeholder="username" oninput="checkUsernameUnique(this.value)" required>
+        </div>
+        <p id="username-status" class="text-[10px] mt-1 text-right h-3"></p>
+        <div id="username-suggestions" class="flex gap-2 mt-2 hidden flex-wrap"></div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-muted mb-1 uppercase tracking-wide">Придумайте пароль</label>
+        <input type="password" id="reg-pass" class="w-full bg-panel border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:border-primary" placeholder="Создайте пароль" required onkeypress="if(event.key === 'Enter') registerUser()">
+      </div>
+      <button onclick="registerUser()" class="w-full bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-pure-white text-white font-bold py-3 rounded-xl transition-all active:scale-95 shadow-lg shadow-primary/20">Зарегистрироваться</button>
+      
+      <div class="text-center mt-4 pt-4 border-t border-slate-800">
+        <button type="button" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition-all active:scale-95 border border-slate-700 flex items-center justify-center gap-2" onclick="showLoginForm()">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> Уже зарегистрированы? Войти
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="main-app" class="flex h-screen w-screen hidden">
+    <!-- Desktop Sidebar Navigation -->
+    <nav class="hidden md:flex flex-col w-64 border-r border-slate-800 bg-dark/80 backdrop-blur-md h-full z-10 shrink-0">
+      <div class="p-4 flex items-center justify-between border-b border-slate-800" onclick="secretAdminTrigger()">
+        <div class="flex items-center space-x-3 cursor-pointer">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-accent text-pure-white flex items-center justify-center shadow-lg shadow-primary/20">
+            <i class="fa-brands fa-space-awesome text-sm text-white"></i>
+          </div>
+          <span class="font-bold text-xl tracking-wide">Syntrix</span>
+        </div>
+        <span id="nav-badge-offline" class="hidden text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Offline</span>
+      </div>
+      
+      <div class="p-3">
+        <button onclick="openCreateModal()" class="w-full bg-panel hover:bg-slate-700 border border-slate-700 rounded-xl py-2 text-sm font-medium flex items-center justify-center space-x-2 transition">
+          <i class="fa-solid fa-pen-to-square"></i> <span>Создать</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto py-2 space-y-1 px-3 custom-scrollbar" id="desktop-nav-links">
+        <!-- Rendered by JS -->
+      </div>
+      <!-- User Mini Profile -->
+      <div class="p-4 border-t border-slate-800 flex items-center space-x-3 cursor-pointer hover:bg-slate-800 transition-colors" onclick="switchView('settings')">
+        <img id="nav-avatar" class="w-10 h-10 rounded-full border border-slate-700 object-cover bg-panel">
+        <div class="flex flex-col truncate flex-1">
+          <div class="font-semibold text-sm truncate flex items-center gap-1">
+          <span id="nav-name">User</span>
+          <span id="nav-verified-badge"></span>
+        </div>
+          <span class="text-xs text-primary flex items-center" id="nav-premium-badge"></span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-full bg-dark relative overflow-hidden">
+      
+      <!-- Top Bar -->
+      <header id="top-header" class="h-14 border-b border-slate-800 flex items-center justify-between px-4 bg-dark/90 backdrop-blur-sm z-20 shrink-0">
+        <div class="flex items-center space-x-3">
+          <button class="md:hidden text-muted hover:text-white" onclick="openCreateModal()"><i class="fa-solid fa-pen-to-square"></i></button>
+          <h2 id="header-title" class="font-bold text-lg">Чаты</h2>
+          <span id="mobile-badge-offline" class="hidden text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30">Offline</span>
+        </div>
+        <div class="flex space-x-4 text-muted">
+          <button class="hover:text-white transition" onclick="openSearchModal()"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </div>
+      </header>
+
+      <!-- VIEWS CONTAINER -->
+      <div id="views-container" class="flex-1 overflow-hidden relative">
+        
+        <!-- View: Chats -->
+        <div id="view-chats" class="view hidden h-full flex">
+          <!-- Chat List -->
+          <div id="chat-list" class="w-full md:w-80 h-full border-r border-slate-800 overflow-y-auto pb-20 md:pb-0 custom-scrollbar relative">
+            <!-- Rendered by JS -->
+          </div>
+          <!-- Chat Window -->
+          <div id="chat-window" class="hidden flex-col flex-1 h-full bg-dark absolute md:relative inset-0 z-[40] slide-up">
+            <!-- Header (Telegram Style clickable area) -->
+            <div class="h-14 border-b border-slate-800 flex items-center justify-between px-4 bg-panel shrink-0 cursor-pointer hover:bg-slate-800 transition select-none" onclick="openChatOptions()">
+              <div class="flex items-center flex-1 min-w-0">
+                <button class="mr-3 text-muted hover:text-white p-2 -ml-1 rounded flex items-center justify-center transition" onclick="event.stopPropagation(); closeChat()"><i class="fa-solid fa-arrow-left text-lg"></i></button>
+                <img id="active-chat-avatar" class="w-9 h-9 rounded-full mr-3 border border-slate-700 object-cover bg-dark">
+                <div class="flex flex-col min-w-0">
+                  <div class="flex items-center">
+                    <span id="active-chat-name" class="font-bold text-sm truncate max-w-[200px]">...</span>
+                  </div>
+                  <span class="text-[10px] text-primary truncate" id="active-chat-status">нажмите для информации</span>
+                </div>
+              </div>
+              <div class="flex space-x-4 text-muted shrink-0" onclick="event.stopPropagation()">
+                <button id="btn-broadcast" title="Начать трансляцию" onclick="startBroadcast()" class="hidden text-red-400"><i class="fa-solid fa-tower-broadcast hover:text-red-300 transition pulse-animation"></i></button>
+                <button id="btn-holo-call" title="Holo-Chat"><i class="fa-solid fa-vr-cardboard hover:text-primary transition"></i></button>
+                <button id="btn-audio-call" title="Аудиозвонок" onclick="startCall('audio')"><i class="fa-solid fa-phone hover:text-green-400 transition"></i></button>
+                <button id="btn-video-call" title="Видеозвонок" onclick="startCall('video')"><i class="fa-solid fa-video hover:text-blue-400 transition"></i></button>
+                <button title="Управление чатом" onclick="openChatOptions()"><i class="fa-solid fa-ellipsis-vertical hover:text-white transition px-2"></i></button>
+              </div>
+            </div>
+            <!-- Messages -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-fixed">
+              <!-- Rendered by JS -->
+            </div>
+            <!-- Input -->
+            <div id="chat-input-area" class="h-16 border-t border-slate-800 flex items-center px-4 bg-panel shrink-0 space-x-2">
+              <button class="text-muted hover:text-primary p-2 transition" onclick="document.getElementById('upload-chat-media').click()"><i class="fa-solid fa-paperclip"></i></button>
+              <input type="text" id="chat-input" class="flex-1 bg-dark border border-slate-700 rounded-full px-4 py-2 focus:outline-none focus:border-primary text-sm" placeholder="Сообщение..." onkeypress="if(event.key === 'Enter') sendMessage()">
+              <button id="btn-voice-record" class="text-muted hover:text-accent p-2 w-10 h-10 flex items-center justify-center transition" onclick="toggleVoiceRecord()"><i class="fa-solid fa-microphone"></i></button>
+              <button class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-90 transition-transform" onclick="sendMessage()"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- View: Feed -->
+        <div id="view-feed" class="view hidden h-full overflow-y-auto pb-20 md:pb-0 custom-scrollbar items-start justify-center">
+          <div class="w-full max-w-2xl mx-auto p-4 space-y-6">
+            <!-- Create Post -->
+            <div class="bg-panel rounded-2xl p-4 border border-slate-800">
+              <div class="flex items-start space-x-3 mb-2">
+                <img id="feed-composer-avatar" class="w-10 h-10 rounded-full border border-slate-700 object-cover bg-dark">
+                <div class="flex-1 flex flex-col">
+                  <textarea id="post-text-input" class="w-full bg-dark border border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:border-primary text-sm resize-none" rows="2" placeholder="Что у вас нового?"></textarea>
+                  <div id="post-media-preview" class="hidden relative mt-3">
+                    <img id="post-img-preview" class="hidden max-h-64 rounded-xl object-cover border border-slate-700 w-full">
+                    <video id="post-vid-preview" class="hidden max-h-64 rounded-xl object-cover border border-slate-700 w-full" controls></video>
+                    <button class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 rounded-full w-8 h-8 flex items-center justify-center text-white shadow-lg" onclick="clearPostMedia()"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-between items-center border-t border-slate-800 pt-3 mt-2">
+                <div class="flex space-x-2 text-muted">
+                  <button class="w-10 h-10 rounded-full hover:bg-slate-700 hover:text-primary transition flex items-center justify-center" onclick="document.getElementById('upload-post-media').click()" title="Фото/Видео"><i class="fa-solid fa-image"></i></button>
+                  <button class="w-10 h-10 rounded-full hover:bg-slate-700 hover:text-accent transition flex items-center justify-center"><i class="fa-solid fa-square-poll-horizontal"></i></button>
+                </div>
+                <button class="bg-primary text-white px-6 py-2 rounded-full text-sm font-bold hover:bg-primary/90 transition active:scale-95" onclick="createPost()">Опубликовать</button>
+              </div>
+            </div>
+            
+            <!-- Feed Posts -->
+            <div id="feed-container" class="space-y-6"></div>
+          </div>
+        </div>
+
+        <!-- View: Videos (Shorts) -->
+        <div id="view-video" class="view hidden h-full bg-black relative">
+          <div class="absolute bottom-20 left-0 right-0 flex justify-center z-30 pointer-events-none">
+            <button class="pointer-events-auto w-14 h-14 bg-gradient-to-tr from-primary to-accent rounded-2xl text-white shadow-[0_0_20px_rgba(139,92,246,0.6)] flex items-center justify-center text-3xl hover:scale-105 transition-transform active:scale-95" onclick="document.getElementById('upload-short').click()">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          </div>
+          <div class="snap-y-container no-scrollbar" id="video-feed-container"></div>
+          <div class="absolute top-0 w-full p-4 z-10 flex justify-between items-start pointer-events-none">
+            <h2 class="font-bold text-white drop-shadow-md">Shorts</h2>
+            <div class="bg-dark/50 backdrop-blur rounded-full p-1 flex pointer-events-auto border border-white/10">
+              <button id="shorts-tab-public" class="px-3 py-1 text-xs font-bold rounded-full bg-white text-black transition shadow" onclick="setShortsFilter('public')">Публичные</button>
+              <button id="shorts-tab-private" class="px-3 py-1 text-xs font-bold rounded-full text-white/70 hover:text-white transition" onclick="setShortsFilter('private')">Закрытые</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- View: AI -->
+        <div id="view-ai" class="view hidden h-full flex flex-col relative bg-slate-900/50">
+          <div class="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar space-y-6 flex flex-col" id="ai-chat-messages">
+            <div class="flex flex-col items-center justify-center h-full text-center space-y-4 opacity-70" id="ai-welcome">
+              <div class="w-20 h-20 rounded-full ai-glow flex items-center justify-center bg-dark/80 backdrop-blur overflow-hidden relative">
+                <i class="fa-solid fa-brain text-4xl text-primary" id="ai-welcome-icon"></i>
+                <img id="ai-welcome-avatar" class="hidden w-full h-full object-cover absolute inset-0">
+              </div>
+              <h3 class="text-xl font-bold tracking-widest text-primary">SYNTRIX AI CORE</h3>
+              <p class="text-sm max-w-sm text-muted">Бесплатный встроенный интеллект. Анализ текста, перевод, анти-скам защита.</p>
+            </div>
+          </div>
+          <div class="p-4 bg-dark/80 backdrop-blur border-t border-slate-800 pb-20 md:pb-4 z-10">
+            <div class="max-w-3xl mx-auto relative">
+              <input type="text" id="ai-input" class="w-full bg-panel border border-primary/30 rounded-2xl pl-10 pr-12 py-3 focus:outline-none focus:border-primary ai-glow transition-all" placeholder="Спросите ИИ о чем угодно..." onkeypress="if(event.key === 'Enter') sendToAI()">
+              <button class="absolute inset-y-1 right-1 w-10 bg-primary/20 text-primary hover:bg-primary hover:text-white rounded-xl transition flex items-center justify-center" onclick="sendToAI()"><i class="fa-solid fa-arrow-up"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- View: User Profile -->
+        <div id="view-user-profile" class="view hidden h-full flex flex-col bg-dark relative z-[45]">
+          <div class="h-14 border-b border-slate-800 flex items-center px-4 bg-panel shrink-0">
+            <button class="text-muted hover:text-white mr-4 transition" onclick="closeUserProfile()"><i class="fa-solid fa-arrow-left text-xl"></i></button>
+            <div class="font-bold text-lg text-white" id="profile-view-username">@username</div>
+          </div>
+          <div class="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-0">
+             <!-- Profile Header -->
+             <div class="flex flex-col items-center p-6 border-b border-slate-800">
+                <img id="profile-view-avatar" class="w-24 h-24 rounded-full border border-slate-700 object-cover bg-dark mb-3">
+                <h2 id="profile-view-name" class="text-xl font-bold flex items-center text-white">Name</h2>
+                <p id="profile-view-bio" class="text-sm text-muted text-center max-w-xs mt-2"></p>
+                <div class="flex gap-4 mt-4 w-full max-w-xs">
+                   <button id="profile-msg-btn" class="flex-1 bg-primary hover:bg-primary/90 text-white py-2 rounded-xl font-bold transition active:scale-95 shadow-lg shadow-primary/20 text-sm">Написать</button>
+                </div>
+             </div>
+             <!-- Tabs -->
+             <div class="flex border-b border-slate-800 bg-panel sticky top-0 z-10">
+                <button id="tab-prof-posts" class="flex-1 py-3 text-sm font-bold border-b-2 border-primary text-white transition" onclick="switchProfileTab('posts')">Посты</button>
+                <button id="tab-prof-shorts" class="flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-muted hover:text-white transition" onclick="switchProfileTab('shorts')">Shorts</button>
+             </div>
+             <!-- Content Grids -->
+             <div id="profile-posts-grid" class="p-4 space-y-6 max-w-2xl mx-auto w-full"></div>
+             <div id="profile-shorts-grid" class="grid grid-cols-3 gap-1 p-1 hidden bg-dark"></div>
+          </div>
+        </div>
+
+<!-- View: Profile & Settings -->
+        <div id="view-settings" class="view hidden h-full overflow-y-auto pb-24 custom-scrollbar bg-dark">
+          <div class="p-6 bg-panel border-b border-slate-800 relative">
+            <div class="absolute top-4 right-4 flex space-x-4">
+               <button class="text-muted hover:text-red-400" onclick="logoutApp()" title="Выйти"><i class="fa-solid fa-right-from-bracket text-xl"></i></button>
+            </div>
+            <div class="flex flex-col items-center mt-4">
+              <div class="relative cursor-pointer group" onclick="document.getElementById('upload-avatar').click()" title="Сменить аватар">
+                <img id="settings-avatar" class="w-24 h-24 rounded-full border-2 border-primary shadow-[0_0_15px_rgba(139,92,246,0.5)] object-cover bg-dark">
+                <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-200">
+                  <i class="fa-solid fa-camera text-white text-xl"></i>
+                </div>
+              </div>
+              
+              <div class="mt-3 w-full flex flex-col items-center">
+                <div class="flex items-center justify-center gap-1">
+                  <span id="settings-name-input" contenteditable="true" class="bg-transparent text-xl font-bold text-center border-b border-transparent hover:border-slate-700 focus:border-primary focus:outline-none transition-colors z-10 min-w-[20px] outline-none" onblur="saveProfileChanges()" onkeydown="if(event.key === 'Enter') { event.preventDefault(); this.blur(); }"></span>
+                  <span id="settings-verified-badge" class="flex-shrink-0 z-20 flex items-center justify-center"></span>
+                </div>
+                <div class="flex items-center text-muted text-sm mt-0.5 justify-center">
+                  <span class="mr-px">@</span>
+                  <span id="settings-username-input" contenteditable="true" class="bg-transparent text-left border-b border-transparent hover:border-slate-700 focus:border-primary focus:outline-none transition-colors p-0 m-0 min-w-[20px] outline-none" onblur="saveProfileChanges()" onkeydown="if(event.key === 'Enter') { event.preventDefault(); this.blur(); }"></span>
+                </div>
+              </div>
+              
+              <div class="mt-4 bg-dark border border-slate-700 rounded-xl p-3 flex flex-col items-center justify-center w-full max-w-xs">
+                <div class="text-[10px] text-muted uppercase mb-1">Статус подписки</div>
+                <div id="settings-premium-status" class="text-lg font-bold text-muted">Premium: Нет</div>
+              </div>
+              
+              <div class="mt-4 w-full max-w-xs">
+                <label class="block text-[10px] text-muted uppercase tracking-wider mb-1 pl-2 text-center">О себе / Ссылка</label>
+                <textarea id="settings-bio-input" class="w-full bg-dark border border-slate-700 rounded-xl px-4 py-2 text-sm text-center text-white focus:outline-none focus:border-primary resize-none custom-scrollbar" rows="2" placeholder="Расскажите о себе..." onblur="saveProfileChanges()"></textarea>
+              </div>
+              
+              <div class="mt-3 w-full max-w-xs">
+                <label class="block text-[10px] text-muted uppercase tracking-wider mb-1 pl-2 text-center">Ваша индивидуальная ссылка</label>
+                <div class="flex items-center bg-dark border border-slate-700 rounded-xl overflow-hidden">
+                  <input type="text" id="settings-share-link" class="bg-transparent text-sm text-muted px-3 py-2 w-full outline-none" readonly>
+                  <button class="bg-primary hover:bg-primary/90 text-white px-4 py-2 text-xs font-bold transition" onclick="copyProfileLink()"><i class="fa-solid fa-copy"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="p-4 max-w-2xl mx-auto space-y-6">
+            
+            <div id="premium-banner" class="bg-gradient-to-r from-primary/20 to-accent/20 rounded-2xl border border-primary/50 p-4 flex items-center justify-between cursor-pointer hover:bg-primary/30 transition" onclick="openPremiumModal()">
+              <div>
+                <h3 class="font-bold text-primary flex items-center"><i class="fa-solid fa-crown mr-2"></i> Syntrix Premium</h3>
+                <p class="text-xs text-muted mt-1">Анимированные аватары, стикеры, отсутствие лимитов</p>
+              </div>
+              <div class="bg-primary text-white text-xs font-bold px-3 py-1.5 rounded-full" id="premium-price-btn">...</div>
+            </div>
+
+            <!-- МОИ КАНАЛЫ -->
+            <div class="space-y-1">
+              <h3 class="text-xs font-bold text-primary uppercase tracking-wider pl-2 mb-2">Мои каналы и группы</h3>
+              <div id="settings-my-chats" class="bg-panel rounded-2xl overflow-hidden border border-slate-800 flex flex-col">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="text-xs font-bold text-primary uppercase tracking-wider pl-2 mb-2">Оформление</h3>
+              <div class="bg-panel rounded-2xl overflow-hidden border border-slate-800">
+                <div class="flex items-center justify-between p-4 hover:bg-slate-700/50 cursor-pointer transition" onclick="openAppearanceModal()">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center"><i class="fa-solid fa-palette"></i></div>
+                    <span class="font-medium">Настройки чатов и темы</span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-muted text-xs"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="space-y-1">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-wider pl-2 mb-2">Верификация</h3>
+              <div class="bg-panel rounded-2xl overflow-hidden border border-slate-800">
+                <div class="flex items-center justify-between p-4 hover:bg-slate-700/50 cursor-pointer transition" onclick="openVerificationModal()">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></div>
+                    <span class="font-medium text-white">Получить галочку</span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-muted text-xs"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="text-xs font-bold text-primary uppercase tracking-wider pl-2 mb-2">Сеть и Режимы</h3>
+              <div class="bg-panel rounded-2xl overflow-hidden border border-slate-800">
+                <label class="flex items-center justify-between p-4 hover:bg-slate-700/50 cursor-pointer border-b border-slate-800">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-wifi"></i></div>
+                    <span class="font-medium">Офлайн Режим (Mesh)</span>
+                  </div>
+                  <input type="checkbox" id="toggle-offline" class="w-10 h-5 bg-dark rounded-full appearance-none checked:bg-primary border border-slate-600 transition-colors relative before:content-[''] before:absolute before:w-4 before:h-4 before:bg-white before:rounded-full before:top-0.5 before:left-0.5 checked:before:translate-x-5 before:transition-transform cursor-pointer" onchange="toggleOfflineMode(this)">
+                </label>
+                <div class="flex items-center justify-between p-4 hover:bg-slate-700/50 cursor-pointer">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-leaf"></i></div>
+                    <span class="font-medium">Reality Mode</span>
+                  </div>
+                  <i class="fa-solid fa-chevron-right text-muted text-xs"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="text-xs font-bold text-primary uppercase tracking-wider pl-2 mb-2">Безопасность</h3>
+              <div class="bg-panel rounded-2xl overflow-hidden border border-slate-800 p-4 space-y-3">
+                <div>
+                  <label class="block text-[10px] text-muted uppercase tracking-wider mb-1">Ваш логин (Почта/Телефон)</label>
+                  <div class="bg-dark border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono" id="settings-contact-display">...</div>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-muted uppercase tracking-wider mb-1">Ваш пароль</label>
+                  <div class="flex items-center gap-2">
+                    <input type="password" id="settings-password-display" class="bg-dark border border-slate-700 rounded-xl px-3 py-2 text-sm text-white flex-1 outline-none" value="" readonly>
+                    <button class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl transition" onclick="togglePasswordVisibility()"><i class="fa-solid fa-eye" id="settings-pwd-eye"></i></button>
+                  </div>
+                </div>
+                <button class="w-full text-xs bg-primary/20 text-primary hover:bg-primary hover:text-white py-2 rounded-xl transition font-bold" onclick="changeUserPassword()">Изменить пароль</button>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <h3 class="text-xs font-bold text-primary uppercase tracking-wider pl-2 mb-2">Основные настройки</h3>
+              <div class="bg-panel rounded-2xl overflow-hidden border border-slate-800">
+                <div class="flex items-center justify-between p-4 hover:bg-slate-700/50 border-b border-slate-800">
+                  <span class="font-medium">Язык приложения</span>
+                  <select class="bg-dark border border-slate-700 rounded px-2 py-1 text-xs focus:outline-none">
+                    <option>Русский</option>
+                    <option>English</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between p-4 hover:bg-slate-700/50 cursor-pointer text-red-400" onclick="logoutApp()">
+                  <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="font-medium">Выйти из аккаунта</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="h-8"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="md:hidden h-16 bg-panel/90 backdrop-blur-md border-t border-slate-800 flex items-center justify-around z-50 shrink-0 absolute bottom-0 w-full" id="mobile-nav">
+        <!-- Rendered by JS -->
+      </nav>
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS & OVERLAYS ================= -->
+
+  <!-- Verified Info Modal -->
+  <div id="modal-verified-info" class="absolute inset-0 bg-black/50 z-[250] hidden items-center justify-center p-4 backdrop-blur-sm" onclick="closeModal('modal-verified-info')">
+    <div class="bg-panel w-full max-w-sm rounded-3xl border border-slate-700 p-6 shadow-2xl slide-up text-center" onclick="event.stopPropagation()">
+      <i class="fa-solid fa-circle-check text-blue-400 text-6xl mb-4 drop-shadow-[0_0_15px_rgba(96,165,250,0.5)]"></i>
+      <h3 class="font-bold text-xl mb-2 text-white">Официальный аккаунт</h3>
+      <p class="text-sm text-muted">Эта отметка означает, что данный аккаунт является подлинным официальным каналом или страницей медийной личности, музыканта или организации.</p>
+      <button class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition active:scale-95" onclick="closeModal('modal-verified-info')">Понятно</button>
+    </div>
+  </div>
+
+  <!-- Verification Form Modal -->
+  <div id="modal-verification" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-md border border-blue-500/30 p-6 slide-up shadow-2xl overflow-y-auto max-h-[90vh] custom-scrollbar">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-xl flex items-center text-blue-400"><i class="fa-solid fa-circle-check mr-2"></i> Верификация</h3>
+        <button onclick="closeModal('modal-verification')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-muted mb-4">Для получения синей галочки необходимо подтвердить личность. Галочку могут получить медийные личности, музыканты и популярные авторы. У вас должна быть хотя бы одна соцсеть с уже полученной галочкой.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-white mb-1">1. Ссылка на соцсеть</label>
+          <input type="text" id="verif-social-link" class="w-full bg-dark border border-slate-700 rounded-xl p-3 focus:border-blue-500 focus:outline-none text-sm text-white" placeholder="https://instagram.com/ваша_страница">
+        </div>
+        <div class="bg-dark p-4 rounded-xl border border-slate-700">
+          <label class="block text-xs font-bold text-white mb-2">2. Видео-подтверждение</label>
+          <p class="text-[10px] text-muted mb-3">Запишите короткое видео, где вы держите листок бумаги с этим уникальным кодом:</p>
+          <div class="text-center mb-3">
+            <span id="verif-code-display" class="text-3xl font-mono font-black text-blue-400 tracking-widest bg-blue-500/10 px-4 py-2 rounded-xl border border-blue-500/30">000000</span>
+          </div>
+          <button class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold py-2 rounded-lg transition flex items-center justify-center gap-2" onclick="document.getElementById('upload-verif-video').click()"><i class="fa-solid fa-video"></i> Загрузить видео</button>
+          <div id="verif-video-status" class="text-[10px] text-green-400 text-center mt-2 hidden font-bold"><i class="fa-solid fa-check mr-1"></i> Видео успешно прикреплено!</div>
+        </div>
+        <button class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-xl transition-transform active:scale-95 shadow-lg shadow-blue-500/20" onclick="submitVerification()">Отправить заявку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Context Menu Modal (Long Press) -->
+  <div id="modal-chat-context" class="absolute inset-0 bg-black/50 z-[250] hidden items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm" onclick="closeModal('modal-chat-context')">
+    <div class="bg-panel w-full sm:w-80 rounded-t-3xl sm:rounded-3xl border border-slate-700 overflow-hidden slide-up flex flex-col shadow-2xl" onclick="event.stopPropagation()">
+       <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-dark">
+          <div class="font-bold text-sm truncate flex items-center gap-2" id="context-chat-name">Имя чата</div>
+          <button onclick="closeModal('modal-chat-context')" class="text-muted hover:text-white p-2 -mr-2"><i class="fa-solid fa-xmark"></i></button>
+       </div>
+       <div class="flex flex-col p-2 space-y-1" id="context-actions">
+          <!-- Rendered by JS -->
+       </div>
+    </div>
+  </div>
+
+  <!-- Call Modal -->
+  <div id="modal-call" class="absolute inset-0 bg-dark/95 z-[200] hidden flex-col items-center justify-center p-4 backdrop-blur-lg">
+    <div class="flex flex-col items-center">
+      <img id="call-avatar" class="w-32 h-32 rounded-full border-4 border-primary/50 object-cover mb-6 pulse-animation">
+      <h2 id="call-name" class="text-3xl font-bold mb-2">Имя</h2>
+      <p id="call-status" class="text-primary tracking-widest text-sm mb-12 uppercase">Соединение...</p>
+      
+      <div class="flex space-x-6">
+        <button class="w-16 h-16 rounded-full bg-slate-700 text-white flex items-center justify-center text-xl hover:bg-slate-600 transition"><i class="fa-solid fa-microphone-slash"></i></button>
+        <button class="w-16 h-16 rounded-full bg-red-500 text-white flex items-center justify-center text-2xl hover:bg-red-600 transition shadow-lg shadow-red-500/30" onclick="endCall()"><i class="fa-solid fa-phone-slash"></i></button>
+        <button class="w-16 h-16 rounded-full bg-slate-700 text-white flex items-center justify-center text-xl hover:bg-slate-600 transition"><i class="fa-solid fa-video"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broadcast Modal -->
+  <div id="modal-broadcast" class="absolute inset-0 bg-dark/95 z-[200] hidden flex-col items-center justify-center p-4 backdrop-blur-lg">
+    <div class="flex flex-col items-center w-full max-w-sm">
+      <div class="bg-red-500 text-white text-[10px] font-bold px-3 py-1 rounded-full mb-8 pulse-animation shadow-lg shadow-red-500/50">В ЭФИРЕ</div>
+      <img id="broadcast-avatar" class="w-32 h-32 rounded-full border-4 border-red-500 object-cover mb-4">
+      <h2 id="broadcast-title" class="text-2xl font-bold mb-1 text-center">Название канала</h2>
+      <p class="text-muted text-sm mb-12">Трансляция (Voice Chat)</p>
+      
+      <div class="flex space-x-6">
+        <button class="w-16 h-16 rounded-full bg-slate-700 text-white flex items-center justify-center text-xl hover:bg-slate-600 transition" onclick="alert('Микрофон включен')"><i class="fa-solid fa-microphone"></i></button>
+        <button class="w-16 h-16 rounded-full bg-red-500 text-white flex items-center justify-center text-xl hover:bg-red-600 transition shadow-lg shadow-red-500/30" onclick="closeModal('modal-broadcast')"><i class="fa-solid fa-phone-slash"></i></button>
+        <button class="w-16 h-16 rounded-full bg-slate-700 text-white flex items-center justify-center text-xl hover:bg-slate-600 transition" onclick="alert('Камера включена')"><i class="fa-solid fa-video"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Modal (Channel/Group) -->
+  <div id="modal-create" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="font-bold text-xl">Создать</h3>
+        <button onclick="closeModal('modal-create')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-3">
+        <button class="w-full bg-dark hover:bg-slate-800 border border-slate-700 p-4 rounded-xl flex items-center space-x-4 transition text-left" onclick="openCreateDetails('group')">
+          <div class="w-10 h-10 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+          <div>
+            <div class="font-bold text-sm">Новая группа</div>
+            <div class="text-[10px] text-muted">Для общения с друзьями</div>
+          </div>
+        </button>
+        <button class="w-full bg-dark hover:bg-slate-800 border border-slate-700 p-4 rounded-xl flex items-center space-x-4 transition text-left" onclick="openCreateDetails('channel')">
+          <div class="w-10 h-10 rounded-full bg-yellow-500/20 text-yellow-400 flex items-center justify-center"><i class="fa-solid fa-bullhorn"></i></div>
+          <div>
+            <div class="font-bold text-sm">Новый канал</div>
+            <div class="text-[10px] text-muted">Публичный или закрытый (трансляция)</div>
+          </div>
+        </button>
+        <button class="w-full bg-dark hover:bg-slate-800 border border-slate-700 p-4 rounded-xl flex items-center space-x-4 transition text-left" onclick="openModal('modal-capsule'); closeModal('modal-create')">
+          <div class="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center"><i class="fa-solid fa-hourglass-start"></i></div>
+          <div>
+            <div class="font-bold text-sm">Капсула времени</div>
+            <div class="text-[10px] text-muted">Зашифрованное сообщение в будущее</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Details Modal -->
+  <div id="modal-create-details" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl">
+      <h3 id="create-details-title" class="font-bold text-xl mb-4 text-white">Новая группа</h3>
+      <input type="hidden" id="create-details-type">
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-muted mb-1">Название</label>
+          <input type="text" id="create-details-name" class="w-full bg-dark border border-slate-700 rounded-xl p-3 text-white focus:border-primary focus:outline-none" placeholder="Введите название...">
+        </div>
+        <div>
+          <label class="block text-xs text-muted mb-1">Тип доступа</label>
+          <div class="flex bg-dark rounded-xl p-1 border border-slate-700">
+            <button id="btn-privacy-public" class="flex-1 py-2 text-sm rounded-lg bg-primary text-white font-medium transition" onclick="setPrivacy('public')">Публичный</button>
+            <button id="btn-privacy-private" class="flex-1 py-2 text-sm rounded-lg text-muted hover:text-white transition" onclick="setPrivacy('private')">Закрытый</button>
+          </div>
+          <input type="hidden" id="create-details-privacy" value="public">
+        </div>
+        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl transition-transform active:scale-95 shadow-lg shadow-primary/20" onclick="confirmCreateChat()">Создать</button>
+        <button class="w-full text-muted hover:text-white text-sm py-2 transition" onclick="closeModal('modal-create-details')">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Type & Links Settings Modal -->
+  <div id="modal-chat-type-settings" class="absolute inset-0 bg-black/80 z-[210] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="font-bold text-lg text-white">Тип канала/группы</h3>
+        <button onclick="closeModal('modal-chat-type-settings')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      
+      <div class="space-y-4">
+        <div class="flex bg-dark rounded-xl p-1 border border-slate-700">
+          <button id="btn-edit-privacy-public" class="flex-1 py-2 text-sm rounded-lg font-medium transition" onclick="toggleEditChatPrivacy('public')">Публичный</button>
+          <button id="btn-edit-privacy-private" class="flex-1 py-2 text-sm rounded-lg transition" onclick="toggleEditChatPrivacy('private')">Частный</button>
+        </div>
+        
+        <!-- Public Links Section -->
+        <div id="settings-public-section" class="space-y-3 hidden">
+          <div>
+            <label class="block text-[10px] text-muted uppercase tracking-wider mb-1">Публичная ссылка</label>
+            <div class="flex items-center bg-dark border border-slate-700 rounded-xl overflow-hidden focus-within:border-primary transition-colors">
+              <span class="pl-3 text-muted text-sm">syntrix.app/c/</span>
+              <input type="text" id="edit-public-link" class="bg-transparent text-sm text-white p-3 w-full outline-none" placeholder="ваша_ссылка" oninput="checkPublicLinkUnique(this.value)">
+            </div>
+            <div id="public-link-status" class="text-[10px] mt-1 text-right h-3"></div>
+            <p class="text-[10px] text-muted mt-2 leading-relaxed">Любой пользователь сможет найти этот чат через поиск и присоединиться.</p>
+          </div>
+        </div>
+
+        <!-- Private Links Section -->
+        <div id="settings-private-section" class="space-y-4 hidden">
+          <div>
+            <label class="block text-[10px] text-muted uppercase tracking-wider mb-1">Обычная ссылка (авто-вход)</label>
+            <div class="flex items-center bg-dark border border-slate-700 rounded-xl overflow-hidden">
+              <input type="text" id="edit-private-link" class="bg-transparent text-xs text-muted px-3 py-2 w-full outline-none font-mono" readonly>
+              <button class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 text-xs font-bold transition" onclick="copyToClipboard('edit-private-link')"><i class="fa-solid fa-copy"></i></button>
+            </div>
+            <p class="text-[10px] text-muted mt-1">Любой, у кого есть эта ссылка, присоединится автоматически.</p>
+          </div>
+          <div>
+            <label class="block text-[10px] text-primary uppercase tracking-wider mb-1">Ссылка по заявкам (Модерация)</label>
+            <div class="flex items-center bg-dark border border-primary/50 rounded-xl overflow-hidden">
+              <input type="text" id="edit-request-link" class="bg-transparent text-xs text-primary px-3 py-2 w-full outline-none font-mono" readonly>
+              <button class="bg-primary hover:bg-primary/90 text-white px-4 py-2 text-xs font-bold transition" onclick="copyToClipboard('edit-request-link')"><i class="fa-solid fa-copy"></i></button>
+            </div>
+            <p class="text-[10px] text-muted mt-1">Пользователи должны будут отправить заявку. Вы сможете принять или отклонить их в меню чата.</p>
+          </div>
+        </div>
+
+        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl transition-transform active:scale-95 shadow-lg shadow-primary/20 mt-2" onclick="saveChatTypeSettings()">Сохранить настройки</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Join Requests Modal -->
+  <div id="modal-join-requests" class="absolute inset-0 bg-black/80 z-[210] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl flex flex-col max-h-[80vh]">
+      <div class="flex justify-between items-center mb-4 shrink-0">
+        <h3 class="font-bold text-lg text-white flex items-center"><i class="fa-solid fa-user-plus text-blue-400 mr-2"></i> Заявки</h3>
+        <button onclick="closeModal('modal-join-requests')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      
+      <div id="join-requests-list" class="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-1">
+        <!-- Rendered by JS -->
+      </div>
+      
+      <!-- Debug Mock Button -->
+      <div class="mt-4 pt-4 border-t border-slate-800 shrink-0 text-center">
+        <button class="text-[10px] text-muted hover:text-white border border-slate-700 px-3 py-1 rounded-full transition" onclick="generateMockJoinRequest()"><i class="fa-solid fa-bug mr-1"></i>Сгенерировать тестовую заявку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Short Details Modal -->
+  <div id="modal-upload-short-details" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl">
+      <h3 class="font-bold text-xl mb-4 text-white flex items-center"><i class="fa-solid fa-video text-primary mr-2"></i> Публикация Shorts</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-muted mb-1">Описание видео</label>
+          <input type="text" id="short-desc-input" class="w-full bg-dark border border-slate-700 rounded-xl p-3 text-white focus:border-primary focus:outline-none" placeholder="Добавьте подпись...">
+        </div>
+        <div>
+          <label class="block text-xs text-muted mb-1">Видимость</label>
+          <div class="flex bg-dark rounded-xl p-1 border border-slate-700">
+            <button id="btn-short-public" class="flex-1 py-2 text-sm rounded-lg bg-primary text-white font-medium transition" onclick="setShortPrivacy('public')">Публичное</button>
+            <button id="btn-short-private" class="flex-1 py-2 text-sm rounded-lg text-muted hover:text-white transition" onclick="setShortPrivacy('private')">Закрытое</button>
+          </div>
+          <input type="hidden" id="short-privacy" value="public">
+        </div>
+        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl transition-transform active:scale-95 shadow-lg shadow-primary/20" onclick="confirmUploadShort()">Опубликовать</button>
+        <button class="w-full text-muted hover:text-white text-sm py-2 transition" onclick="closeModal('modal-upload-short-details')">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Time Capsule Modal -->
+  <div id="modal-capsule" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="font-bold text-xl flex items-center"><i class="fa-solid fa-hourglass-start text-primary mr-2"></i> Капсула Времени</h3>
+        <button onclick="closeModal('modal-capsule')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-muted mb-1">Дата открытия</label>
+          <input type="date" class="w-full bg-dark border border-slate-700 rounded-xl p-3 focus:border-primary focus:outline-none" value="2030-01-01">
+        </div>
+        <div>
+          <label class="block text-xs text-muted mb-1">Сообщение</label>
+          <textarea class="w-full bg-dark border border-slate-700 rounded-xl p-3 h-24 focus:border-primary focus:outline-none resize-none" placeholder="Послание в будущее..."></textarea>
+        </div>
+        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl transition-transform active:scale-95" onclick="alert('Капсула времени успешно зашифрована!'); closeModal('modal-capsule')">Запечатать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Premium Payment Modal -->
+  <div id="modal-premium" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-primary/50 p-6 slide-up shadow-2xl shadow-primary/20">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-xl flex items-center text-primary"><i class="fa-solid fa-crown mr-2"></i> Оплата Premium</h3>
+        <button onclick="closeModal('modal-premium')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-sm mb-4">Переведите сумму <strong id="prem-modal-price" class="text-white"></strong> по реквизитам ниже, чтобы активировать Premium навсегда.</p>
+      <div class="bg-dark p-4 rounded-xl border border-slate-700 mb-4 text-center">
+        <span class="text-xs text-muted block mb-1">Реквизиты (Установлены администратором)</span>
+        <strong id="prem-modal-card" class="text-lg font-mono text-accent tracking-wider"></strong>
+      </div>
+      <button class="w-full bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-pure-white text-white font-bold py-3 rounded-xl transition-transform active:scale-95 shadow-lg" onclick="processPremiumPayment()">Я оплатил(а)</button>
+    </div>
+  </div>
+
+  <!-- Short Options Modal -->
+  <div id="modal-short-options" class="absolute inset-0 bg-black/80 z-[220] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl flex flex-col">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-lg text-white flex items-center"><i class="fa-solid fa-sliders text-primary mr-2"></i> Настройки Shorts</h3>
+        <button onclick="closeModal('modal-short-options')" class="text-muted hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-[10px] text-muted uppercase tracking-wider mb-1">Описание видео/фото</label>
+          <input type="text" id="edit-short-desc" class="w-full bg-dark border border-slate-700 rounded-xl p-3 text-sm text-white focus:border-primary focus:outline-none transition">
+        </div>
+        <div>
+          <label class="block text-[10px] text-muted uppercase tracking-wider mb-1">Приватность</label>
+          <div class="flex bg-dark rounded-xl p-1 border border-slate-700">
+            <button id="btn-edit-short-public" class="flex-1 py-2 text-sm rounded-lg font-medium transition" onclick="toggleEditShortPrivacy('public')">Публичное</button>
+            <button id="btn-edit-short-private" class="flex-1 py-2 text-sm rounded-lg transition" onclick="toggleEditShortPrivacy('private')">Закрытое</button>
+          </div>
+        </div>
+        <button class="w-full bg-primary/20 text-primary hover:bg-primary hover:text-white font-bold py-2.5 rounded-xl transition-transform active:scale-95 text-sm mt-2" onclick="saveShortOptions()">Сохранить изменения</button>
+        
+        <div class="h-px bg-slate-800 my-2"></div>
+        <button class="w-full bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center" onclick="deleteShort()"><i class="fa-solid fa-trash mr-2"></i>Удалить навсегда</button>
+      </div>
+    </div>
+  </div>
+
+<!-- Appearance Modal -->
+  <div id="modal-appearance" class="absolute inset-0 bg-dark z-[250] hidden flex-col slide-up overflow-y-auto custom-scrollbar">
+    <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-panel sticky top-0 z-10">
+      <div class="flex items-center gap-3">
+        <button onclick="closeModal('modal-appearance')" class="text-muted hover:text-white"><i class="fa-solid fa-arrow-left text-xl"></i></button>
+        <h2 class="font-bold text-lg">Оформление</h2>
+      </div>
+      <button onclick="saveAppearanceSettings()" class="bg-primary hover:bg-primary/90 text-white px-4 py-1.5 rounded-full text-sm font-bold transition shadow-lg shadow-primary/20">Применить</button>
+    </div>
+    <div class="p-4 space-y-6 max-w-2xl mx-auto w-full pb-20">
+      <!-- Preview -->
+      <div class="bg-[var(--chat-wallpaper,none)] bg-cover bg-center rounded-2xl p-4 border border-slate-800 min-h-[120px] flex flex-col justify-end shadow-inner relative overflow-hidden" style="background-color: var(--bg-dark);">
+         <div class="bg-panel p-3 rounded-2xl rounded-bl-sm max-w-[85%] text-sm border border-slate-700 text-main shadow-md relative z-10 w-fit">
+            <div class="text-[10px] mb-1 font-bold" id="preview-name-color">Имя</div>
+            Так будут выглядеть ваши сообщения.
+         </div>
+      </div>
+      
+      <!-- Цветовая тема -->
+      <div>
+        <h3 class="text-xs font-bold text-muted uppercase tracking-wider mb-3">Тема приложения</h3>
+        <div class="flex bg-panel border border-slate-800 rounded-xl p-1">
+          <button id="btn-theme-dark" class="flex-1 py-2 text-sm rounded-lg bg-slate-800 text-main font-medium transition shadow" onclick="setAppTheme('dark')">Тёмная</button>
+          <button id="btn-theme-light" class="flex-1 py-2 text-sm rounded-lg text-muted hover:text-main transition" onclick="setAppTheme('light')">Светлая</button>
+        </div>
+      </div>
+
+      <!-- Акцентный цвет -->
+      <div>
+        <h3 class="text-xs font-bold text-muted uppercase tracking-wider mb-3">Цвет акцента</h3>
+        <div class="flex gap-4">
+          <button class="w-10 h-10 rounded-full bg-[#8b5cf6] border-2 border-transparent focus:border-white transition-transform active:scale-90 shadow-lg" onclick="setAppColor('#8b5cf6')"></button>
+          <button class="w-10 h-10 rounded-full bg-[#0ea5e9] border-2 border-transparent focus:border-white transition-transform active:scale-90 shadow-lg" onclick="setAppColor('#0ea5e9')"></button>
+          <button class="w-10 h-10 rounded-full bg-[#10b981] border-2 border-transparent focus:border-white transition-transform active:scale-90 shadow-lg" onclick="setAppColor('#10b981')"></button>
+          <button class="w-10 h-10 rounded-full bg-[#ec4899] border-2 border-transparent focus:border-white transition-transform active:scale-90 shadow-lg" onclick="setAppColor('#ec4899')"></button>
+        </div>
+      </div>
+
+      <!-- Обои чата -->
+      <div>
+        <h3 class="text-xs font-bold text-muted uppercase tracking-wider mb-3">Фон чата</h3>
+        <div class="grid grid-cols-3 gap-3">
+           <button class="h-20 rounded-xl border border-slate-700 bg-dark overflow-hidden relative group" onclick="setChatWallpaper('solid')">
+              <div class="absolute inset-0 bg-dark"></div>
+              <div class="absolute inset-0 flex items-center justify-center text-xs font-bold z-10 bg-black/30 group-hover:bg-transparent transition text-white">Цвет</div>
+           </button>
+           <button class="h-20 rounded-xl border border-slate-700 bg-dark overflow-hidden relative group" onclick="setChatWallpaper('cubes')">
+              <div class="absolute inset-0 bg-dark" style="background-image: url('https://www.transparenttextures.com/patterns/cubes.png')"></div>
+              <div class="absolute inset-0 flex items-center justify-center text-xs font-bold z-10 bg-black/30 group-hover:bg-transparent transition text-white">Кубы</div>
+           </button>
+           <button class="h-20 rounded-xl border border-slate-700 bg-dark overflow-hidden relative group" onclick="setChatWallpaper('stars')">
+              <div class="absolute inset-0 bg-dark" style="background-image: url('https://www.transparenttextures.com/patterns/stardust.png')"></div>
+              <div class="absolute inset-0 flex items-center justify-center text-xs font-bold z-10 bg-black/30 group-hover:bg-transparent transition text-white">Звёзды</div>
+           </button>
+        </div>
+      </div>
+
+      <!-- Цвет имени -->
+      <div>
+        <h3 class="text-xs font-bold text-primary flex items-center uppercase tracking-wider mb-3"><i class="fa-solid fa-crown mr-2"></i> Цвет вашего имени</h3>
+        <input type="color" id="appearance-name-color" class="w-full h-12 rounded-xl border border-slate-700 bg-dark cursor-pointer" oninput="setNameColor(this.value)">
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Search Modal -->
+  <div id="modal-search" class="absolute inset-0 bg-dark z-[150] hidden flex-col p-4 slide-up">
+    <div class="flex items-center space-x-3 mb-4">
+      <button class="text-muted hover:text-white" onclick="closeModal('modal-search')"><i class="fa-solid fa-arrow-left text-xl"></i></button>
+      <input type="text" id="search-input" class="flex-1 bg-panel border border-slate-700 rounded-xl px-4 py-2 focus:outline-none focus:border-primary text-white" placeholder="Поиск (по username, имени или номеру телефона)..." oninput="performSearch(this.value)">
+    </div>
+    <div id="search-results" class="flex-1 overflow-y-auto space-y-2 custom-scrollbar">
+      <div class="text-center text-muted mt-10 text-sm">Введите имя или @username</div>
+    </div>
+  </div>
+
+  <!-- Chat Options Modal (Telegram Style) -->
+  <div id="modal-chat-options" class="absolute inset-0 bg-black/80 z-[200] hidden items-center justify-center p-4">
+    <div class="bg-panel rounded-3xl w-full max-w-sm border border-slate-700 p-6 slide-up shadow-2xl flex flex-col items-center max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="w-full flex justify-start mb-2 -mt-2 shrink-0">
+        <button onclick="closeModal('modal-chat-options')" class="text-muted hover:text-white p-2 -ml-2 flex items-center gap-2 transition"><i class="fa-solid fa-arrow-left text-xl"></i> <span class="font-medium">Назад</span></button>
+      </div>
+      
+      <!-- Редактируемый Аватар -->
+      <div id="chat-options-avatar-container" class="relative cursor-pointer mb-4 select-none shrink-0">
+        <img id="chat-options-avatar" class="w-24 h-24 rounded-full border border-slate-700 object-cover bg-dark shadow-lg shadow-black/50">
+        <div id="chat-options-avatar-overlay" class="absolute inset-0 bg-black/50 rounded-full items-center justify-center hidden group-hover:flex transition duration-200">
+          <i class="fa-solid fa-camera text-white text-2xl"></i>
+        </div>
+      </div>
+      
+      <!-- Редактируемое Имя -->
+      <div class="flex items-center justify-center gap-1 w-full mb-1 shrink-0">
+         <span id="chat-options-title" contenteditable="true" class="font-bold text-xl text-white text-center bg-transparent border-b border-transparent hover:border-slate-700 focus:border-primary focus:outline-none transition-colors outline-none min-w-[50px] max-w-full truncate px-1" onblur="saveChatName()" onkeydown="if(event.key === 'Enter') { event.preventDefault(); this.blur(); }">Название</span>
+         <span id="chat-options-badge" class="flex-shrink-0"></span>
+      </div>
+
+      <span id="chat-options-type" class="text-xs text-primary mb-1 shrink-0">канал</span>
+      <div id="chat-options-created-date" class="text-[10px] text-muted text-center mb-5 shrink-0">Создан...</div>
+      
+      <div class="w-full space-y-3">
+        <!-- Описание -->
+        <div id="chat-options-desc-container" class="mb-2 hidden bg-dark p-3 rounded-xl border border-slate-700">
+          <label class="block text-[10px] text-muted mb-1 uppercase tracking-wider">Описание</label>
+          <textarea id="chat-options-desc" class="w-full bg-transparent text-sm text-white focus:outline-none resize-none custom-scrollbar" rows="3" placeholder="Добавьте описание..."></textarea>
+          <button id="chat-options-desc-btn" class="mt-2 w-full bg-primary/20 text-primary hover:bg-primary hover:text-white py-2 rounded-lg transition font-bold text-xs" onclick="saveChatOptions()">Сохранить изменения</button>
+        </div>
+
+        <!-- Тип чата и Ссылки -->
+        <div id="chat-options-links-container" class="mb-2 hidden bg-dark p-3 rounded-xl border border-slate-700">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-[10px] text-muted uppercase tracking-wider">Тип чата и ссылки</span>
+            <button class="text-xs text-primary hover:text-white transition" onclick="openChatTypeSettings()"><i class="fa-solid fa-pen mr-1"></i>Настроить</button>
+          </div>
+          <div id="chat-options-current-link" class="text-sm text-blue-400 truncate bg-slate-800 p-2 rounded-lg font-mono text-xs flex items-center justify-between">
+            <span class="truncate pr-2" id="chat-options-link-text">...</span>
+            <button class="text-muted hover:text-white shrink-0" onclick="copyToClipboard('chat-options-link-text', true)"><i class="fa-solid fa-copy"></i></button>
+          </div>
+        </div>
+        
+        <!-- Реакции -->
+        <div id="chat-options-reactions-container" class="mb-2 hidden bg-dark p-3 rounded-xl border border-slate-700">
+          <div class="flex justify-between items-center">
+            <span class="text-[10px] text-muted uppercase tracking-wider">Реакции (Эмодзи)</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="chat-reactions-toggle" class="sr-only peer" onchange="toggleChatReactions()">
+              <div class="w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+            </label>
+          </div>
+          <!-- Allowed Reactions Settings -->
+          <div id="chat-allowed-reactions" class="mt-3 pt-3 border-t border-slate-700 hidden">
+            <span class="text-[10px] text-muted uppercase tracking-wider mb-2 block">Доступные реакции</span>
+            <div id="chat-reaction-toggles" class="flex flex-wrap gap-2"></div>
+            <p class="text-[10px] text-primary mt-3 flex items-center"><i class="fa-solid fa-crown mr-1"></i> Premium реакции выделены цветом</p>
+          </div>
+        </div>
+        
+        <!-- Меню действий -->
+        <div class="bg-dark rounded-xl border border-slate-700 overflow-hidden flex flex-col">
+          <button id="btn-join-requests" class="w-full p-4 flex items-center space-x-4 hover:bg-slate-800 transition text-left border-b border-slate-800 hidden" onclick="openJoinRequestsModal()">
+            <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-user-plus"></i></div>
+            <div class="font-bold text-sm flex-1">Заявки на вступление</div>
+            <div id="join-requests-count" class="bg-blue-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">0</div>
+          </button>
+          <button id="btn-share-chat" class="w-full p-4 flex items-center space-x-4 hover:bg-slate-800 transition text-left border-b border-slate-800" onclick="shareCurrentChat()">
+            <div class="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center"><i class="fa-solid fa-share-nodes"></i></div>
+            <div class="font-bold text-sm">Поделиться ссылкой</div>
+          </button>
+          <button id="btn-archive-chat" class="w-full p-4 flex items-center space-x-4 hover:bg-slate-800 transition text-left border-b border-slate-800" onclick="toggleArchiveCurrentChat()">
+            <div class="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center"><i class="fa-solid fa-box-archive"></i></div>
+            <div class="font-bold text-sm" id="btn-archive-text">В архив</div>
+          </button>
+          <button id="btn-delete-chat" class="w-full p-4 flex items-center space-x-4 hover:bg-red-500/10 transition text-left" onclick="deleteCurrentChat()">
+            <div class="w-8 h-8 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center"><i class="fa-solid fa-trash"></i></div>
+            <div class="font-bold text-sm text-red-500">Удалить чат</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Root Admin Panel Modal -->
+  <div id="modal-dev" class="absolute inset-0 bg-dark z-[300] hidden flex-col p-4 md:p-8 fade-in overflow-y-auto custom-scrollbar">
+    <div class="flex justify-between items-center mb-8 bg-panel p-4 rounded-2xl border border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.2)]">
+      <div>
+        <h2 class="text-2xl font-black text-red-500 font-mono"><i class="fa-solid fa-terminal mr-2"></i>ROOT ADMIN ПАНЕЛЬ</h2>
+        <p class="text-xs text-muted mt-1">Осторожно: Прямой доступ к ядру приложения</p>
+      </div>
+      <button onclick="closeModal('modal-dev')" class="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white px-4 py-2 rounded-xl transition font-bold"><i class="fa-solid fa-right-from-bracket mr-2"></i>ВЫЙТИ ИЗ ПАНЕЛИ</button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto w-full">
+      <!-- Настройки Premium -->
+      <div class="bg-panel border border-slate-800 p-5 rounded-2xl">
+        <h4 class="text-sm font-bold text-primary mb-4 border-b border-slate-700 pb-2"><i class="fa-solid fa-credit-card mr-2"></i>Настройки Premium</h4>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs text-muted mb-1">Цена Premium</label>
+            <input type="text" id="admin-prem-price" class="w-full bg-dark border border-slate-700 rounded-xl p-2 focus:border-primary" placeholder="Например: 500 руб">
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">Реквизиты оплаты (Карта/СБП)</label>
+            <input type="text" id="admin-prem-card" class="w-full bg-dark border border-slate-700 rounded-xl p-2 focus:border-primary" placeholder="0000 0000 0000 0000">
+          </div>
+          <button class="w-full bg-primary hover:bg-primary/90 text-white p-2 rounded-xl transition" onclick="saveAdminSettings()">Сохранить настройки оплат</button>
+        </div>
+      </div>
+
+      <!-- Управление пользователями -->
+      <div class="bg-panel border border-slate-800 p-5 rounded-2xl">
+        <h4 class="text-sm font-bold text-accent mb-4 border-b border-slate-700 pb-2"><i class="fa-solid fa-users-gear mr-2"></i>Управление пользователями</h4>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs text-muted mb-1">Выдать Галочку (Верификация) по Username</label>
+            <div class="flex space-x-2">
+              <input type="text" id="admin-verify-user" class="flex-1 bg-dark border border-slate-700 rounded-xl p-2 focus:border-primary" placeholder="username">
+              <button class="bg-blue-500 hover:bg-blue-600 text-white px-4 rounded-xl transition" onclick="adminGrantVerification()" title="Выдать галочку"><i class="fa-solid fa-check"></i></button>
+              <button class="bg-primary hover:bg-primary/90 text-white px-4 rounded-xl transition" onclick="adminGrantPremium()" title="Выдать Premium"><i class="fa-solid fa-crown"></i></button>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="block text-xs text-muted mb-1">Выдать ROOT (Админ) и доступ к Syntrix</label>
+            <div class="flex space-x-2">
+              <input type="text" id="admin-grant-root-user" class="flex-1 bg-dark border border-slate-700 rounded-xl p-2 focus:border-primary" placeholder="username">
+              <button class="bg-red-500 hover:bg-red-600 text-white px-4 rounded-xl transition" onclick="adminGrantRootBtn()" title="Выдать ROOT"><i class="fa-solid fa-user-shield"></i></button>
+              <button class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 rounded-xl transition" onclick="adminGrantOfficialWriteBtn()" title="Разрешить писать в Официальный канал"><i class="fa-solid fa-pen-nib"></i></button>
+            </div>
+          </div>
+          <button class="w-full text-left bg-dark p-3 rounded-xl hover:bg-slate-800 border border-slate-700 mt-2" onclick="alert('Успешно: Уведомление отправлено всем пользователям')">Отправить Глобальное Push-уведомление</button>
+          <button class="w-full text-left bg-dark p-3 rounded-xl hover:bg-slate-800 border border-slate-700 text-red-400" onclick="clearAllData()">Полный Сброс Базы (Удалить всё)</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Управление Официальным Каналом -->
+    <div class="bg-panel border border-slate-800 p-5 rounded-2xl mt-4 max-w-5xl mx-auto w-full md:col-span-2">
+      <h4 class="text-sm font-bold text-blue-400 mb-4 border-b border-slate-700 pb-2"><i class="fa-solid fa-bullhorn mr-2"></i>Официальный канал Syntrix</h4>
+      <div class="space-y-3 text-sm">
+        <textarea id="admin-official-msg" class="w-full bg-dark border border-slate-700 rounded-xl p-3 focus:border-primary focus:outline-none resize-none" rows="3" placeholder="Введите сообщение для рассылки всем пользователям..."></textarea>
+        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold p-3 rounded-xl transition flex items-center justify-center shadow-lg shadow-primary/20" onclick="adminSendOfficialMessage()"><i class="fa-solid fa-paper-plane mr-2"></i>Отправить в канал</button>
+        <div class="h-px bg-slate-800 my-2"></div>
+        <button class="w-full bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white p-3 rounded-xl transition border border-red-500/30 font-bold flex justify-center items-center" onclick="adminClearOfficialChannel()"><i class="fa-solid fa-trash mr-2"></i>Очистить историю канала</button>
+        <p class="text-xs text-muted text-center mt-2">Также вы можете писать в канал из раздела "Чаты", находясь на аккаунте @syntrix.</p>
+      </div>
+    </div>
+    
+    <!-- Заявки на верификацию -->
+    <div class="bg-panel border border-slate-800 p-5 rounded-2xl mt-4 max-w-5xl mx-auto w-full md:col-span-2">
+      <h4 class="text-sm font-bold text-blue-400 mb-4 border-b border-slate-700 pb-2"><i class="fa-solid fa-id-card mr-2"></i>Заявки на верификацию</h4>
+      <div id="admin-verif-list" class="space-y-3 max-h-80 overflow-y-auto custom-scrollbar pr-2">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+    
+    <!-- База пользователей -->
+    <div class="bg-panel border border-slate-800 p-5 rounded-2xl mt-4 max-w-5xl mx-auto w-full">
+      <h4 class="text-sm font-bold text-green-400 mb-4 border-b border-slate-700 pb-2 flex items-center justify-between">
+        <span><i class="fa-solid fa-database mr-2"></i>База пользователей</span>
+        <span id="admin-users-count" class="text-xs bg-dark px-2 py-1 rounded-lg">0</span>
+      </h4>
+      <div id="admin-users-list" class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-2">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="https://miniapps.ai/sdk/miniapps-ai-v1.js"></script>
+  <script src="main.js"></script>
+  <!-- Comments Modal -->
+  <div id="modal-comments" class="absolute inset-0 bg-black/50 z-[260] hidden flex-col justify-end backdrop-blur-sm" onclick="closeModal('modal-comments')">
+    <div class="bg-panel w-full h-[70vh] rounded-t-3xl border-t border-slate-700 flex flex-col slide-up shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center p-4 border-b border-slate-800 shrink-0">
+        <h3 class="font-bold text-lg text-white">Комментарии <span id="comments-count" class="text-muted text-sm ml-1">0</span></h3>
+        <button onclick="closeModal('modal-comments')" class="text-muted hover:text-white w-8 h-8 bg-dark rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="comments-list" class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar"></div>
+      <div class="p-3 border-t border-slate-800 bg-dark shrink-0 flex items-center space-x-2">
+        <img id="comment-my-avatar" class="w-8 h-8 rounded-full border border-slate-700 object-cover bg-dark">
+        <input type="text" id="comment-input" class="flex-1 bg-panel border border-slate-700 rounded-full px-4 py-2 text-sm text-white focus:outline-none focus:border-primary" placeholder="Добавьте комментарий..." onkeypress="if(event.key === 'Enter') submitComment()">
+        <button class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90 transition-transform active:scale-95" onclick="submitComment()"><i class="fa-solid fa-paper-plane text-sm"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share/Options Modal -->
+  <div id="modal-share-options" class="absolute inset-0 bg-black/50 z-[260] hidden flex-col justify-end backdrop-blur-sm" onclick="closeModal('modal-share-options')">
+    <div class="bg-panel w-full rounded-t-3xl border-t border-slate-700 flex flex-col slide-up shadow-2xl pb-6" onclick="event.stopPropagation()">
+      <div class="w-12 h-1.5 bg-slate-600 rounded-full mx-auto my-3"></div>
+      <div class="grid grid-cols-4 gap-4 p-6 border-b border-slate-800">
+        <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="shareItemAction('copy')">
+          <div class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 transition flex items-center justify-center text-white text-lg"><i class="fa-solid fa-link"></i></div>
+          <span class="text-[10px] text-muted text-center">Ссылка</span>
+        </div>
+        <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="shareItemAction('repost')">
+          <div class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 transition flex items-center justify-center text-green-400 text-lg"><i class="fa-solid fa-retweet"></i></div>
+          <span class="text-[10px] text-muted text-center">Репост</span>
+        </div>
+        <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="shareItemAction('sound')">
+          <div class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 transition flex items-center justify-center text-accent text-lg"><i class="fa-solid fa-music"></i></div>
+          <span class="text-[10px] text-muted text-center">Звук</span>
+        </div>
+        <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="shareItemAction('msg')">
+          <div class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 transition flex items-center justify-center text-primary text-lg"><i class="fa-solid fa-paper-plane"></i></div>
+          <span class="text-[10px] text-muted text-center">В чат</span>
+        </div>
+      </div>
+      <div id="share-owner-actions" class="p-4 space-y-2 hidden">
+        <button id="btn-share-clear-reactions" class="w-full bg-dark hover:bg-slate-800 text-white font-medium py-3 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700" onclick="shareItemAction('clear_reactions')">
+          <i class="fa-solid fa-eraser text-muted"></i> <span>Очистить реакции (Лайки)</span>
+        </button>
+        <button id="btn-share-privacy" class="w-full bg-dark hover:bg-slate-800 text-white font-medium py-3 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700" onclick="shareItemAction('privacy')">
+          <i class="fa-solid fa-lock text-muted"></i> <span id="text-share-privacy">Сделать закрытым</span>
+        </button>
+        <button class="w-full bg-red-500/10 hover:bg-red-500/20 text-red-500 font-medium py-3 rounded-xl transition flex items-center justify-center gap-2 border border-red-500/20" onclick="shareItemAction('delete')">
+          <i class="fa-solid fa-trash"></i> <span>Удалить навсегда</span>
+        </button>
+      </div>
+      <button class="w-11/12 mx-auto mt-4 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition" onclick="closeModal('modal-share-options')">Отмена</button>
+    </div>
+  </div>
+  <!-- Message Options Modal -->
+  <div id="modal-message-options" class="absolute inset-0 bg-black/50 z-[260] hidden flex-col justify-end backdrop-blur-sm" onclick="closeModal('modal-message-options')">
+    <div class="bg-panel w-full rounded-t-3xl border-t border-slate-700 flex flex-col slide-up shadow-2xl pb-6 p-4" onclick="event.stopPropagation()">
+      <div class="w-12 h-1.5 bg-slate-600 rounded-full mx-auto mb-4"></div>
+      <!-- Reaction Picker -->
+      <div id="message-reaction-picker" class="flex justify-between bg-dark p-3 rounded-2xl mb-4 border border-slate-800 overflow-x-auto custom-scrollbar gap-2">
+      </div>
+      <div class="space-y-2">
+        <button id="btn-msg-clear-reactions" class="w-full bg-dark hover:bg-slate-800 text-white font-medium py-3 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700" onclick="clearMessageReactions()">
+          <i class="fa-solid fa-eraser text-muted"></i> <span>Удалить реакции на сообщении</span>
+        </button>
+        <button id="btn-msg-delete" class="w-full bg-red-500/10 hover:bg-red-500/20 text-red-500 font-medium py-3 rounded-xl transition flex items-center justify-center gap-2 border border-red-500/20" onclick="deleteMessage()">
+          <i class="fa-solid fa-trash"></i> <span>Удалить сообщение</span>
+        </button>
+        <button class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition" onclick="closeModal('modal-message-options')">Отмена</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+// ===== НАСТРОЙКИ =====
+const adminPassword = "Macsboica3435$*";  // твой пароль админа
+const universalCode = "7481";      // код, который одинаковый для всех
+
+// ===== ВХОД ПО КОДУ =====
+function login() {
+  const inputCode = document.getElementById("codeInput").value;
+
+  if (inputCode === universalCode) {
+    showApp();
+    alert("Вход успешен!");
+  } else {
+    alert("Неверный код");
+  }
+}
+
+// ===== ПОКАЗ ПРИЛОЖЕНИЯ =====
+function showApp() {
+  document.getElementById("loginBlock").style.display = "none";
+  document.getElementById("appContent").style.display = "block";
+}
+
+// ===== ВЫХОД =====
+function logout() {
+  document.getElementById("appContent").style.display = "none";
+  document.getElementById("loginBlock").style.display = "block";
+}
+
+// ===== АДМИНКА =====
+function openAdmin() {
+  const pass = prompt("Введите пароль админа:");
+  if (pass !== adminPassword) { alert("Неверный пароль"); return; }
+
+  alert("Админка: код для всех пользователей - " + universalCode);
+}
