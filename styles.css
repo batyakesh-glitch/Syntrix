@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --color-primary: #8b5cf6;
+  --bg-dark: #0f172a;
+  --bg-panel: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-main: #1e293b;
+  --border-light: #334155;
+  --border-focus: #475569;
+  --chat-wallpaper: url('https://www.transparenttextures.com/patterns/cubes.png');
+}
+
+[data-theme="light"] {
+  --bg-dark: #f1f5f9;
+  --bg-panel: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-main: #e2e8f0;
+  --border-light: #cbd5e1;
+  --border-focus: #94a3b8;
+}
+
+/* Light mode overrides */
+[data-theme="light"] body { color: var(--text-main); }
+[data-theme="light"] input, 
+[data-theme="light"] textarea,
+[data-theme="light"] select,
+[data-theme="light"] .text-white {
+  color: var(--text-main);
+}
+/* Preserve white text on colored backgrounds */
+[data-theme="light"] button.text-white,
+[data-theme="light"] button .text-white,
+[data-theme="light"] .bg-primary.text-white,
+[data-theme="light"] .bg-primary .text-white,
+[data-theme="light"] .bg-red-500.text-white,
+[data-theme="light"] .bg-blue-500.text-white,
+[data-theme="light"] .bg-slate-700.text-white,
+[data-theme="light"] .text-pure-white,
+[data-theme="light"] #view-video,
+[data-theme="light"] #view-video .text-white,
+[data-theme="light"] .ai-glow {
+  color: #ffffff !important;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-focus); }
+.custom-scrollbar::-webkit-scrollbar { width: 4px; }
+
+.snap-y-container { scroll-snap-type: y mandatory; overflow-y: scroll; height: 100%; }
+.snap-item { scroll-snap-align: start; height: 100%; width: 100%; position: relative; display: flex; justify-content: center; align-items: center; background: #000; }
+
+.slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.fade-in { animation: fadeIn 0.2s ease-in; }
+@keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+@keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.pulse-animation { animation: pulse 2s infinite; }
+.shadow-red-500\/50 { --tw-shadow-color: rgba(239, 68, 68, 0.5); --tw-shadow: var(--tw-shadow-colored); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.4); } 70% { box-shadow: 0 0 0 20px rgba(139, 92, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); } }
+
+.ai-glow { box-shadow: 0 0 15px rgba(139, 92, 246, 0.5); border: 1px solid rgba(139, 92, 246, 0.8); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.sidebar { display:none !important; }
+.header { display:none !important; }
